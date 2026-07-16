@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Otto Keyboard Control
 // @namespace    https://bertik.net/
-// @version      1.0.0
+// @version      1.0.2
 // @description  Drive HP Otto robots from app.hprobots.com with the keyboard (WASD / arrows, space to stop). The remote is a Flutter canvas with no real buttons, so you calibrate once by clicking each control; keys then press-and-hold those spots.
 // @author       Herbert Ullrich
 // @homepageURL  https://bertik.net/otto
@@ -56,7 +56,8 @@
     { enabled: true, repeat: false },
     loadJSON(STORE_PREFS, {})
   );
-  const active = new Map(); // actionId -> { pointerId, x, y, timer }
+  const active = new Map(); // actionId -> { pointerId, x, y, timer } (≤1 direction live)
+  const dirStack = []; // held direction ids in press order; last = currently driven
   let pointerSeq = 10;
   let calibrating = false;
   const rows = {}; // actionId -> HUD row element (for highlighting)
@@ -123,22 +124,36 @@
   }
 
   function startAction(a) {
-    if (active.has(a.id)) return; // already pressed (ignore key auto-repeat)
     const p = coordFor(a.id);
     if (!p) {
       toast(`"${a.label}" isn't calibrated yet — click Calibrate.`);
       return;
     }
-    highlight(a.id, true);
 
     if (a.mode === "tap") {
-      // A tap should not leave the robot creeping: release any held direction.
-      for (const id of [...active.keys()]) stopAction(byId(id));
+      // Stop is momentary: drop every held direction (and its pointer), then tap.
+      releaseAll();
+      highlight(a.id, true);
       tapAt(p.x, p.y);
       setTimeout(() => highlight(a.id, false), TAP_MS + 40);
       return;
     }
 
+    // Directions are last-press-wins: only ONE is ever sent to the remote at a
+    // time. Two simultaneous pointers made Flutter cancel and stop, so we keep a
+    // stack of held keys, drive the top one, and resume the previous key when
+    // the top is released.
+    if (dirStack.includes(a.id)) return; // already held (ignore auto-repeat)
+    const currentTop = dirStack[dirStack.length - 1];
+    if (currentTop) deactivate(byId(currentTop)); // suspend previous direction
+    dirStack.push(a.id);
+    activate(a, p);
+  }
+
+  // Begin sending a direction — a single live pointer (or repeated taps).
+  function activate(a, p) {
+    p = p || coordFor(a.id);
+    if (!p) return;
     if (prefs.repeat) {
       const rec = { x: p.x, y: p.y, timer: null };
       active.set(a.id, rec);
@@ -146,21 +161,34 @@
       rec.timer = setInterval(() => tapAt(p.x, p.y), REPEAT_MS);
     } else {
       const id = pointerSeq++;
-      const primary = active.size === 0;
-      active.set(a.id, { pointerId: id, x: p.x, y: p.y, primary });
-      firePointer("pointerdown", p.x, p.y, id, true, primary);
+      active.set(a.id, { pointerId: id, x: p.x, y: p.y });
+      firePointer("pointerdown", p.x, p.y, id, true, true);
     }
+    highlight(a.id, true);
+  }
+
+  // Stop sending a direction, releasing its live pointer if there is one.
+  function deactivate(a) {
+    const rec = active.get(a.id);
+    if (rec) {
+      if (rec.timer) clearInterval(rec.timer);
+      else firePointer("pointerup", rec.x, rec.y, rec.pointerId, false, true);
+      active.delete(a.id);
+    }
+    highlight(a.id, false);
   }
 
   function stopAction(a) {
     if (!a) return;
-    const rec = active.get(a.id);
-    if (rec) {
-      if (rec.timer) clearInterval(rec.timer);
-      else firePointer("pointerup", rec.x, rec.y, rec.pointerId, false, rec.primary);
-      active.delete(a.id);
+    const wasTop = dirStack[dirStack.length - 1] === a.id;
+    const idx = dirStack.indexOf(a.id);
+    if (idx !== -1) dirStack.splice(idx, 1);
+    deactivate(a);
+    // If the currently-driven direction was released, resume the one beneath it.
+    if (wasTop) {
+      const newTop = dirStack[dirStack.length - 1];
+      if (newTop) activate(byId(newTop));
     }
-    highlight(a.id, false);
   }
 
   function byId(id) {
@@ -168,7 +196,8 @@
   }
 
   function releaseAll() {
-    for (const id of [...active.keys()]) stopAction(byId(id));
+    for (const id of [...active.keys()]) deactivate(byId(id));
+    dirStack.length = 0;
   }
 
   function isEditable(el) {
@@ -215,11 +244,17 @@
     releaseAll();
     calibrating = true;
     const queue = ACTIONS.slice();
-    const next = coords => {
+    // Collect clicks into a draft, then commit it to the module-level `coords`
+    // (and localStorage). Do NOT name anything here `coords` — a local of that
+    // name would shadow the module variable, and calibration would write to a
+    // throwaway object that coordFor()/renderStatus() never read.
+    const draft = Object.assign({}, coords);
+    const step = () => {
       const a = queue.shift();
       if (!a) {
         calibrating = false;
-        saveJSON(STORE_COORDS, coords);
+        coords = draft; // commit so driving + status update immediately
+        saveJSON(STORE_COORDS, coords); // persist across reloads
         setPrompt("");
         toast("Calibration saved ✓");
         renderStatus();
@@ -229,12 +264,12 @@
       const onClick = ev => {
         if (hud.contains(ev.target)) return; // ignore clicks on our own panel
         const r = getView().getBoundingClientRect();
-        coords[a.id] = {
+        draft[a.id] = {
           fx: (ev.clientX - r.left) / r.width,
           fy: (ev.clientY - r.top) / r.height,
         };
         cleanup();
-        next(coords);
+        step();
       };
       const onKey = ev => {
         if (ev.key === "Escape") {
@@ -254,7 +289,7 @@
         window.addEventListener("keydown", onKey, true);
       }, 0);
     };
-    next(Object.assign({}, coords));
+    step();
   }
 
   // ---- HUD ---------------------------------------------------------------
