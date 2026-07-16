@@ -1,0 +1,120 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import { SITE } from "@/config";
+
+const title = "Keyboard control for HP Otto";
+const description =
+  "A tiny userscript that restores WASD / arrow-key driving to the app.hprobots.com Otto remote.";
+---
+
+<Layout title={`${title} | ${SITE.title}`} description={description}>
+  <Header />
+  <main id="main-content" class="app-layout">
+    <section class="app-prose mb-28 max-w-app">
+      <h1 class="text-2xl tracking-wider sm:text-3xl">
+        Keyboard control for HP&nbsp;Otto 🤖
+      </h1>
+
+      <p>
+        The <a href="https://app.hprobots.com/control" target="_blank"
+          rel="noopener">HP&nbsp;Otto remote</a
+        > used to let you drive the robot from the keyboard. A recent version dropped
+        the key bindings — which is a shame when you want to sumo-fight the little
+        machines from a laptop at
+        <a href="https://aidetem.cz/" target="_blank" rel="noopener"
+          >AI&nbsp;dětem</a
+        > camp. This puts them back.
+      </p>
+
+      <p>
+        It's a small <strong>userscript</strong>: it runs on
+        <code>app.hprobots.com</code> and turns key presses into taps on the on-screen
+        controls. The remote is a Flutter canvas with no real buttons underneath,
+        so you point it at the controls <em>once</em> (a quick click-to-calibrate
+        step) and then drive.
+      </p>
+
+      <h2>Install</h2>
+      <ol>
+        <li>
+          Install a userscript manager —
+          <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener"
+            >Tampermonkey</a
+          >
+          (Chrome / Edge) or
+          <a href="https://violentmonkey.github.io/" target="_blank"
+            rel="noopener">Violentmonkey</a
+          >. Use a Chromium browser.
+        </li>
+        <li>
+          <a
+            href="/otto-keys.user.js"
+            class="inline-block rounded-md bg-accent px-4 py-2 font-semibold text-white no-underline hover:opacity-90"
+            >⬇ Install Otto Keys</a
+          >
+          — the manager will open its install screen; confirm it.
+        </li>
+        <li>
+          Open <a href="https://app.hprobots.com/control" target="_blank"
+            rel="noopener">app.hprobots.com/control</a
+          > and connect your robot as usual. A small <strong>⌨️ Otto Keys</strong>
+          panel appears in the bottom-left corner.
+        </li>
+        <li>
+          Click <strong>Calibrate</strong> and, when prompted, click each control
+          on the remote (Forward, Back, Left, Right, Stop). That's it — the
+          positions are remembered in your browser.
+        </li>
+      </ol>
+
+      <h2>Keys</h2>
+      <table>
+        <thead>
+          <tr><th>Key</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>W</code> / <code>↑</code></td><td>Forward</td></tr>
+          <tr><td><code>S</code> / <code>↓</code></td><td>Back</td></tr>
+          <tr><td><code>A</code> / <code>←</code></td><td>Left</td></tr>
+          <tr><td><code>D</code> / <code>→</code></td><td>Right</td></tr>
+          <tr><td><code>Space</code></td><td>Stop</td></tr>
+        </tbody>
+      </table>
+      <p>
+        Hold a direction to keep moving; let go to release. Keys use the physical
+        key position, so <code>W A S D</code> work on Czech QWERTZ layouts too.
+      </p>
+
+      <h2>Good to know</h2>
+      <ul>
+        <li>
+          <strong>Recalibrate</strong> if you resize the window or the layout
+          shifts and a key starts hitting the wrong spot — it's the same one-click
+          step.
+        </li>
+        <li>
+          Typing in the robot's code editor is safe — the script stands down
+          whenever a text field is focused.
+        </li>
+        <li>
+          If a robot keeps moving after you release a key, tick
+          <strong>“repeat while held”</strong> in the panel — some firmware wants
+          the command re-sent, not just held.
+        </li>
+        <li>
+          Use <strong>Disable</strong> in the panel to hand the keyboard back to
+          the app.
+        </li>
+      </ul>
+
+      <p>
+        Source is a single file:
+        <a href="/otto-keys.user.js">otto-keys.user.js</a>. More on how it works
+        in the <a href="/posts/keyboard-driving-otto-robots">blog post</a>.
+      </p>
+    </section>
+  </main>
+  <Footer />
+</Layout>
