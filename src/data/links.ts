@@ -9,4 +9,5 @@ export const LINKS: Record<string, string> = {
   scholar: "https://scholar.google.com/citations?user=1AZsqXEAAAAJ",
   orcid: "https://orcid.org/0000-0001-9447-2794",
   slides: "/aicaverimatec-.pptx",
+  fcheck: "/posts/publications/phd-dissertation",
 };
