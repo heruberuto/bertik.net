@@ -4,6 +4,7 @@ pubDatetime: 2026-07-16T09:00:00Z
 description: "The HP Otto remote dropped its key bindings, so I put them back with a small userscript — WASD to drive, space to stop."
 tags: ["projects", "teaching", "robots"]
 featured: false
+draft: true
 ---
 
 Every summer I help run a week of [AI dětem](https://aidetem.cz/) camp, and one of the reliable joys is sumo-fighting the little [Otto robots](https://app.hprobots.com/control) against the kids. My unfair advantage was always driving mine from a laptop keyboard instead of poking a phone screen.
