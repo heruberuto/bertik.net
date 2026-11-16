@@ -15,8 +15,14 @@ import { LINKS } from "./src/data/links";
 // https://astro.build/config
 export default defineConfig({
   site: SITE.website,
+  // Each short link is emitted for both its lower- and upper-case spelling,
+  // since the static host matches paths case-sensitively.
   redirects: Object.fromEntries(
-    Object.entries(LINKS).map(([slug, url]) => [`/${slug}`, url])
+    Object.entries(LINKS).flatMap(([slug, url]) =>
+      [...new Set([slug, slug.toLowerCase(), slug.toUpperCase()])].map(
+        variant => [`/${variant}`, url] as const
+      )
+    )
   ),
   integrations: [
     sitemap({
